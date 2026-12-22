@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0E0F13" />
     <meta name="color-scheme" content="dark" />
-    <script type="module" crossorigin src="./assets/index-gh20s0rT.js"></script>
+    <script type="module" crossorigin src="./assets/index-Dox-uufY.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-GN6WNyZE.css">
     <meta name="robots" content="noindex, nofollow">
     <link rel="manifest" href="./manifest.webmanifest">
@@ -19,14 +19,19 @@
     <!-- Shown when the app has drawn nothing for 5 seconds. Works even if the app's own code never loads. -->
     <section id="rescue" aria-live="polite">
       <h2>The app did not start</h2>
-      <p>Your data is most likely still on this phone. Try these in order.</p>
+      <p>Your data is most likely still on this phone. Do not uninstall the app or clear Chrome's data.</p>
+      <ol hidden>
+        <li>Close every Chrome tab that has this app open.</li>
+        <li>Restart your phone. This does not delete your data.</li>
+        <li>Open the app again.</li>
+      </ol>
       <button type="button" data-do="reload">Try again</button>
       <button type="button" data-do="copy">Copy my data</button>
       <button type="button" data-do="repair">Repair the app</button>
       <p>Repair downloads the app again and needs internet. It does not delete your data.</p>
       <pre></pre>
     </section>
-    <style>html,body{background:#0e0f13}#rescue{display:none}#root:empty+#rescue{color:#f2f3f5;visibility:hidden;flex-direction:column;gap:14px;max-width:440px;margin:0 auto;padding:72px 20px 32px;font:16px/1.5 system-ui,sans-serif;animation:0s 5s forwards rescue;display:flex}#rescue h2,#rescue p{margin:0}#rescue button{color:#0e0f13;min-height:54px;font:inherit;background:#c6f24e;border:0;border-radius:16px;font-weight:700}#rescue pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#9aa0ab;margin:0;font-size:13px}@keyframes rescue{to{visibility:visible}}</style>
+    <style>html,body{background:#0e0f13}#rescue{display:none}#root:empty+#rescue{color:#f2f3f5;visibility:hidden;flex-direction:column;gap:14px;max-width:440px;margin:0 auto;padding:72px 20px 32px;font:16px/1.5 system-ui,sans-serif;animation:0s 5s forwards rescue;display:flex}#rescue h2,#rescue p{margin:0}#rescue ol{background:#171920;border-radius:16px;margin:0;padding:16px 16px 16px 36px}#rescue ol[hidden]{display:none}#rescue button{color:#0e0f13;min-height:54px;font:inherit;background:#c6f24e;border:0;border-radius:16px;font-weight:700}#rescue pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#9aa0ab;margin:0;font-size:13px}@keyframes rescue{to{visibility:visible}}</style>
     <script>
       {
         const box = document.querySelector('#rescue')
@@ -37,6 +42,8 @@
 
         const openData = () => new Promise((done, fail) => {
           const request = indexedDB.open('workout-app')
+          // Never create an empty database here: that would confuse the app.
+          request.onupgradeneeded = () => request.transaction.abort()
           request.onsuccess = () => done(request.result)
           request.onerror = () => fail(request.error)
         })
@@ -80,7 +87,10 @@
           try {
             const data = await inTime(readData(), 'Storage')
             say('Storage works: ' + Object.entries(data).map(([name, rows]) => name + ' ' + rows.length).join(', '))
-          } catch (error) { say('Storage problem: ' + error.message) }
+          } catch (error) { 
+            box.querySelector('ol').hidden = false
+            say('Storage problem: ' + error.message)
+          }
           say('Screen: ' + (location.hash || 'start') + ', ' + (navigator.userAgent.match(/Chrome\/[\d.]+/) ?? [''])[0])
         }, 5000)
       }

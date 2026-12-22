@@ -1,6 +1,6 @@
 // Saves every file of the app on the phone. vite.config.js fills in the two values.
-const VERSION = '4871d12c0f3d'
-const FILES = ["./","./assets/index-gh20s0rT.js","./assets/index-GN6WNyZE.css","./assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2","./assets/inter-latin-wght-normal-B-_oQOMI.woff2","./assets/space-grotesk-latin-ext-wght-normal-D9tNdqV9.woff2","./assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./manifest.webmanifest"]
+const VERSION = 'ad9342f60320'
+const FILES = ["./","./assets/index-Dox-uufY.js","./assets/index-GN6WNyZE.css","./assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2","./assets/inter-latin-wght-normal-B-_oQOMI.woff2","./assets/space-grotesk-latin-ext-wght-normal-D9tNdqV9.woff2","./assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./manifest.webmanifest"]
 const PREFIX = 'workout-app-'
 
 self.addEventListener('install', (event) => {
