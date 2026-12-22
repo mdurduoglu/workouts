@@ -16,5 +16,74 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Shown when the app has drawn nothing for 5 seconds. Works even if the app's own code never loads. -->
+    <section id="rescue" aria-live="polite">
+      <h2>The app did not start</h2>
+      <p>Your data is most likely still on this phone. Try these in order.</p>
+      <button type="button" data-do="reload">Try again</button>
+      <button type="button" data-do="copy">Copy my data</button>
+      <button type="button" data-do="repair">Repair the app</button>
+      <p>Repair downloads the app again and needs internet. It does not delete your data.</p>
+      <pre></pre>
+    </section>
+    <style>html,body{background:#0e0f13}#rescue{display:none}#root:empty+#rescue{color:#f2f3f5;visibility:hidden;flex-direction:column;gap:14px;max-width:440px;margin:0 auto;padding:72px 20px 32px;font:16px/1.5 system-ui,sans-serif;animation:0s 5s forwards rescue;display:flex}#rescue h2,#rescue p{margin:0}#rescue button{color:#0e0f13;min-height:54px;font:inherit;background:#c6f24e;border:0;border-radius:16px;font-weight:700}#rescue pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#9aa0ab;margin:0;font-size:13px}@keyframes rescue{to{visibility:visible}}</style>
+    <script>
+      {
+        const box = document.querySelector('#rescue')
+        const say = (text) => { box.querySelector('pre').textContent += text + '\n' }
+        const inTime = (work, name) => Promise.race([work, new Promise((_, fail) => setTimeout(() => fail(new Error(name + ' does not respond')), 6000))])
+        addEventListener('error', (e) => say('Error: ' + (e.message || 'could not load ' + (e.target.src || e.target.href))), true)
+        addEventListener('unhandledrejection', (e) => say('Error: ' + (e.reason?.message ?? e.reason)))
+
+        const openData = () => new Promise((done, fail) => {
+          const request = indexedDB.open('workout-app')
+          request.onsuccess = () => done(request.result)
+          request.onerror = () => fail(request.error)
+        })
+        // The same format as src/data/backup.js, so Restore can read it.
+        const readData = async () => {
+          const store = await openData()
+          const data = {}
+          for (const name of store.objectStoreNames) {
+            data[name] = await new Promise((done, fail) => {
+              const request = store.transaction(name).objectStore(name).getAll()
+              request.onsuccess = () => done(request.result)
+              request.onerror = () => fail(request.error)
+            })
+          }
+          store.close()
+          return data
+        }
+        const actions = {
+          reload: () => location.reload(),
+          copy: async () => {
+            const data = await inTime(readData(), 'Storage')
+            await navigator.clipboard.writeText(JSON.stringify({ app: 'workout-app', format: 1, savedAt: Date.now(), data }))
+            say('Copied. Paste it somewhere safe, such as a note or an email to yourself.')
+          },
+          repair: async () => {
+            await fetch('./?check=' + Date.now(), { cache: 'no-store' })
+            for (const name of await caches.keys()) if (name.startsWith('workout-app-')) await caches.delete(name)
+            const worker = await navigator.serviceWorker?.getRegistration()
+            await worker?.unregister()
+            location.replace('./')
+          },
+        }
+        box.addEventListener('click', async ({ target }) => {
+          const name = target.dataset.do
+          if (!name) return
+          try { await actions[name]() } catch (error) { say('Could not do this: ' + error.message) }
+        })
+        // Says what was found, so a screenshot of this screen explains the problem.
+        setTimeout(async () => {
+          if (document.querySelector('#root').childElementCount) return
+          try {
+            const data = await inTime(readData(), 'Storage')
+            say('Storage works: ' + Object.entries(data).map(([name, rows]) => name + ' ' + rows.length).join(', '))
+          } catch (error) { say('Storage problem: ' + error.message) }
+          say('Screen: ' + (location.hash || 'start') + ', ' + (navigator.userAgent.match(/Chrome\/[\d.]+/) ?? [''])[0])
+        }, 5000)
+      }
+    </script>
   </body>
 </html>
